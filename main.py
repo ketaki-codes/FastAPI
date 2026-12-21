@@ -74,3 +74,46 @@ def get_students():
     return {
         "students": students
     }
+@app.get("/students/{student_id}")
+def get_student(student_id: int):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    query = "SELECT * FROM students WHERE id = %s"
+    cursor.execute(query,(student_id,))
+    student=cursor.fetchone()
+    cursor.close()
+    if student is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+    return student
+
+@app.put("/students/{student_id}")
+def update_student(student_id: int, student: Student):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    query = """
+        UPDATE students
+        SET name = %s, email = %s, course = %s
+        WHERE id = %s
+    """
+    values = (
+        student.name,#class variable
+        student.email,
+        student.course,
+        student_id # given request parameters
+    )
+    cursor.execute(query, values)
+    connection.commit()
+    updated_rows = cursor.rowcount
+    cursor.close()
+    connection.close()
+    if updated_rows == 0: # no row found
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+    return {
+        "message": "Student updated successfully"
+    }
